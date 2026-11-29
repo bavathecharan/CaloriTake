@@ -1,0 +1,10 @@
+{
+  "name": "CaloriTake — Kilojoule & Nutrition Ledger",
+  "description": "Precision kilojoule and calorie tracking with goal-tailored nutrition insights, macro balance analysis, and 7-day metabolic trends.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

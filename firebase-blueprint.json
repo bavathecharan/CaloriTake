@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account & Metabolic Profile",
+      "description": "Registered user account metadata, biometric profile, health goal, and progress baseline.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "profile": {
+          "type": "object",
+          "description": "User biometric and goal settings."
+        },
+        "startWeightKg": {
+          "type": "number",
+          "description": "Initial weight recorded when the account was registered."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "profile", "startWeightKg", "createdAt", "updatedAt"]
+    },
+    "FoodLogEntry": {
+      "title": "Logged Food Entry",
+      "description": "Individual food or meal entry logged for a specific date.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "meal": {
+          "type": "string",
+          "enum": ["breakfast", "lunch", "dinner", "snacks"]
+        },
+        "foodId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "servingLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "servings": {
+          "type": "number"
+        },
+        "kj": {
+          "type": "number"
+        },
+        "protein": {
+          "type": "number"
+        },
+        "carbs": {
+          "type": "number"
+        },
+        "fat": {
+          "type": "number"
+        },
+        "fiber": {
+          "type": "number"
+        },
+        "sodiumMg": {
+          "type": "number"
+        },
+        "loggedAt": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "date", "meal", "foodId", "name", "category", "servingLabel", "servings", "kj", "protein", "carbs", "fat", "fiber", "sodiumMg", "loggedAt", "createdAt", "updatedAt"]
+    },
+    "HydrationLog": {
+      "title": "Daily Hydration Log",
+      "description": "Water intake in milliliters for a given date.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "waterMl": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "date", "waterMl", "updatedAt"]
+    },
+    "CustomFood": {
+      "title": "User Custom Food",
+      "description": "Custom or barcode-scanned food saved to the user's library.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "servingLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "servingGrams": {
+          "type": "number"
+        },
+        "kj": {
+          "type": "number"
+        },
+        "protein": {
+          "type": "number"
+        },
+        "carbs": {
+          "type": "number"
+        },
+        "fat": {
+          "type": "number"
+        },
+        "fiber": {
+          "type": "number"
+        },
+        "sodiumMg": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "category", "servingLabel", "servingGrams", "kj", "protein", "carbs", "fat", "fiber", "sodiumMg", "createdAt"]
+    },
+    "ProgressCheckIn": {
+      "title": "User Progress Check-In",
+      "description": "Timestamped weight and progress note recorded by the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "date", "weightKg", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private account document for each registered user."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/FoodLogEntry" },
+      "description": "User's logged meal and food entries."
+    },
+    "/users/{userId}/hydration/{dateId}": {
+      "schema": { "$ref": "#/entities/HydrationLog" },
+      "description": "Daily hydration totals keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/customFoods/{foodId}": {
+      "schema": { "$ref": "#/entities/CustomFood" },
+      "description": "User's saved custom and barcode-scanned foods."
+    },
+    "/users/{userId}/progressLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ProgressCheckIn" },
+      "description": "User's weight and progress check-ins over time."
+    }
+  }
+}

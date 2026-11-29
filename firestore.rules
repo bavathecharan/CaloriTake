@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function userExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidProfileMap(p) {
+      return p is map
+        && p.keys().hasAll([
+          'name', 'sex', 'age', 'heightCm', 'weightKg', 'targetWeightKg',
+          'activityLevel', 'goal', 'dietPreference', 'preferredUnit', 'customTargetKj'
+        ])
+        && p.keys().hasOnly([
+          'name', 'sex', 'age', 'heightCm', 'weightKg', 'targetWeightKg',
+          'activityLevel', 'goal', 'dietPreference', 'preferredUnit', 'customTargetKj'
+        ])
+        && p.name is string && p.name.size() >= 1 && p.name.size() <= 100
+        && p.sex in ['female', 'male']
+        && p.age is number && p.age >= 13 && p.age <= 120
+        && p.heightCm is number && p.heightCm >= 100 && p.heightCm <= 250
+        && p.weightKg is number && p.weightKg >= 25 && p.weightKg <= 400
+        && p.targetWeightKg is number && p.targetWeightKg >= 25 && p.targetWeightKg <= 400
+        && p.activityLevel in ['sedentary', 'light', 'moderate', 'very_active', 'athlete']
+        && p.goal in ['fat_loss', 'aggressive_cut', 'maintenance', 'lean_gain', 'endurance']
+        && p.dietPreference in ['balanced', 'high_protein', 'plant_forward', 'lower_carb']
+        && p.preferredUnit in ['kj', 'kcal']
+        && (p.customTargetKj == null || (p.customTargetKj is number && p.customTargetKj >= 3000 && p.customTargetKj <= 40000));
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'profile',
+          'startWeightKg', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'profile',
+          'startWeightKg', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && isValidProfileMap(data.profile)
+        && data.startWeightKg is number && data.startWeightKg >= 25 && data.startWeightKg <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFoodLogEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'date', 'meal', 'foodId', 'name', 'category', 'servingLabel',
+          'servings', 'kj', 'protein', 'carbs', 'fat', 'fiber', 'sodiumMg',
+          'loggedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'date', 'meal', 'foodId', 'name', 'category', 'servingLabel',
+          'servings', 'kj', 'protein', 'carbs', 'fat', 'fiber', 'sodiumMg',
+          'loggedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidDateStr(data.date)
+        && data.meal in ['breakfast', 'lunch', 'dinner', 'snacks']
+        && data.foodId is string && data.foodId.size() >= 1 && data.foodId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.servingLabel is string && data.servingLabel.size() >= 1 && data.servingLabel.size() <= 120
+        && data.servings is number && data.servings > 0 && data.servings <= 100
+        && data.kj is number && data.kj >= 0 && data.kj <= 50000
+        && data.protein is number && data.protein >= 0 && data.protein <= 1000
+        && data.carbs is number && data.carbs >= 0 && data.carbs <= 2000
+        && data.fat is number && data.fat >= 0 && data.fat <= 1000
+        && data.fiber is number && data.fiber >= 0 && data.fiber <= 500
+        && data.sodiumMg is number && data.sodiumMg >= 0 && data.sodiumMg <= 50000
+        && data.loggedAt is string && data.loggedAt.size() >= 1 && data.loggedAt.size() <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHydrationLog(data, userId, dateId) {
+      return data.keys().hasAll(['uid', 'date', 'waterMl', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'date', 'waterMl', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidDateStr(data.date) && data.date == dateId
+        && data.waterMl is number && data.waterMl >= 0 && data.waterMl <= 20000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomFood(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'category', 'servingLabel', 'servingGrams',
+          'kj', 'protein', 'carbs', 'fat', 'fiber', 'sodiumMg', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'category', 'servingLabel', 'servingGrams',
+          'kj', 'protein', 'carbs', 'fat', 'fiber', 'sodiumMg', 'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.servingLabel is string && data.servingLabel.size() >= 1 && data.servingLabel.size() <= 120
+        && data.servingGrams is number && data.servingGrams > 0 && data.servingGrams <= 5000
+        && data.kj is number && data.kj >= 0 && data.kj <= 50000
+        && data.protein is number && data.protein >= 0 && data.protein <= 1000
+        && data.carbs is number && data.carbs >= 0 && data.carbs <= 2000
+        && data.fat is number && data.fat >= 0 && data.fat <= 1000
+        && data.fiber is number && data.fiber >= 0 && data.fiber <= 500
+        && data.sodiumMg is number && data.sodiumMg >= 0 && data.sodiumMg <= 50000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProgressCheckIn(data, userId) {
+      return data.keys().hasAll(['uid', 'date', 'weightKg', 'note', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'date', 'weightKg', 'note', 'createdAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidDateStr(data.date)
+        && data.weightKg is number && data.weightKg >= 25 && data.weightKg <= 400
+        && data.note is string && data.note.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    // User Account Document (PII isolated to verified owner only)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'displayName', 'photoURL', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      // Food Log Entries
+      match /entries/{entryId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(entryId);
+        allow list: if isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(entryId)
+          && isValidFoodLogEntry(incoming(), userId)
+          && userExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(entryId)
+          && isValidFoodLogEntry(incoming(), userId)
+          && userExists(userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'servings', 'kj', 'protein', 'carbs', 'fat', 'fiber', 'sodiumMg', 'meal', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(entryId);
+      }
+
+      // Daily Hydration Logs
+      match /hydration/{dateId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(dateId);
+        allow list: if isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(dateId)
+          && isValidHydrationLog(incoming(), userId, dateId)
+          && userExists(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(dateId)
+          && isValidHydrationLog(incoming(), userId, dateId)
+          && userExists(userId)
+          && incoming().uid == existing().uid
+          && incoming().date == existing().date
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['waterMl', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(dateId);
+      }
+
+      // Custom & Barcode Foods
+      match /customFoods/{foodId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(foodId);
+        allow list: if isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(foodId)
+          && isValidCustomFood(incoming(), userId)
+          && userExists(userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(foodId);
+      }
+
+      // Progress Check-Ins (Weight & Notes over time)
+      match /progressLogs/{logId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(logId);
+        allow list: if isVerifiedOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(logId)
+          && isValidProgressCheckIn(incoming(), userId)
+          && userExists(userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}
